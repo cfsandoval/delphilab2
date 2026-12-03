@@ -9,6 +9,7 @@ import { db, DEFAULT_EMAIL_SUBJECT_TEMPLATE, DEFAULT_EMAIL_BODY_TEMPLATE } from 
 import { computeItemStats, computeChoiceStats } from './stats.ts';
 import { seedIfEmpty } from './seed.ts';
 import { syncAllToSupabase, triggerBackgroundSync, getDbSyncStatus } from './supabaseSync.ts';
+import { generateWordReport, getStudyFileName } from './reportService.ts';
 
 seedIfEmpty();
 
@@ -1029,6 +1030,24 @@ app.get('/api/studies/:id/export', (req, res) => {
   }
 
   res.json(detail);
+});
+
+// Export Word report
+app.get('/api/studies/:id/report-word', async (req, res) => {
+  const detail = buildStudyDetail(req.params.id);
+  if (!detail) return res.status(404).json({ error: 'Estudio no encontrado' });
+
+  try {
+    const buffer = await generateWordReport(detail);
+    const fileName = getStudyFileName(detail);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Length', buffer.length);
+    return res.send(buffer);
+  } catch (err) {
+    console.error('Error generating Word report:', err);
+    return res.status(500).json({ error: 'Error al generar el informe Word' });
+  }
 });
 
 // Panelist portal view (anonymized + controlled feedback)

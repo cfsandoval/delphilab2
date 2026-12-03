@@ -205,6 +205,31 @@ export const ModeratorView: React.FC<Props> = ({ studyId, onBack, onOpenPortal }
     await loadStudy();
   };
 
+  const handleExportWord = async () => {
+    try {
+      const res = await fetch(`/api/studies/${studyId}/report-word`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || 'Error al generar el informe Word');
+        return;
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const fileNameMatch = disposition.match(/filename="(.+)"/);
+      a.download = fileNameMatch ? fileNameMatch[1] : `informe-delphi-${studyId}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error exporting Word report:', err);
+      alert('Error al generar el informe Word');
+    }
+  };
+
   const copyInviteLink = (token: string) => {
     const url = `${window.location.origin}/?token=${token}`;
     navigator.clipboard.writeText(url);
@@ -254,6 +279,13 @@ export const ModeratorView: React.FC<Props> = ({ studyId, onBack, onOpenPortal }
             >
               <Download className="w-3.5 h-3.5" /> Exportar CSV
             </a>
+
+            <button
+              onClick={handleExportWord}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+            >
+              <Download className="w-3.5 h-3.5" /> Informe Word
+            </button>
 
             {study.modality === 'traditional' && study.round_status === 'open' && (
               <button
